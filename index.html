@@ -79,7 +79,7 @@
   }
   #q::placeholder{color:var(--ink3)}
   #q:focus{border-color:var(--leader);box-shadow:0 0 0 3px var(--leader-bg)}
-  #q::-webkit-search-cancel-button{display:none}
+  #q::-webkit-search-cancel-button,#q::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
   .qclear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--ink3);font-size:20px}
   .qclear:hover{background:var(--bg3);color:var(--ink)}
   .qclear[hidden]{display:none}

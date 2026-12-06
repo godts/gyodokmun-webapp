@@ -3,7 +3,7 @@
 새찬송가 교독문 **1번~137번**을 번호·제목·성구·본문으로 바로 찾고, 강대상이나 폰에서 크게 읽는 웹앱입니다.
 목사님과 성도님이 함께 쓰도록 만들었습니다.
 
-- 주소: https://gyodok.jacobtalktoyou.com (배포 후)
+- 주소: https://gyodok.jacobtalktoyou.com (Cloudflare Pages `gyodokmun-webapp`)
 - 화면: 정적 페이지 한 장(`index.html` + `app.js` + `data/gyodokmun.json`), 서버 없음
 - 설치: 폰 브라우저에서 열고 `홈 화면에 추가`를 누르면 앱처럼 열립니다.
 
@@ -43,7 +43,15 @@ python3 -m http.server 8080     # http://localhost:8080
 ## 배포
 
 Cloudflare Pages 프로젝트 `gyodokmun-webapp`(`gyodokmun-webapp.pages.dev`)에 정적 파일을 올립니다.
-`gyodok.jacobtalktoyou.com` CNAME이 `gyodokmun-webapp.pages.dev`를 가리킵니다.
+가비아 DNS의 `gyodok` CNAME이 `gyodokmun-webapp.pages.dev.`를 가리키고, Cloudflare가 인증서를 자동 발급합니다.
+
+```bash
+# dist/에 배포할 파일만 모은 뒤
+CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=fc93ddf7298f3ed227691850ba27e1a4 \
+  wrangler pages deploy dist --project-name=gyodokmun-webapp --branch=main
+```
+
+GitHub↔Cloudflare 자동배포는 연결되어 있지 않아 코드를 고치면 위처럼 직접 올립니다.
 
 ## 라이선스
 
