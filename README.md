@@ -29,6 +29,8 @@
 - `sw.js`가 `index.html`·`app.js`·`data/gyodokmun.json`·`manifest.json`·아이콘을 미리 캐시합니다.
   화면과 자료는 네트워크 우선(실패 시 캐시), 아이콘은 캐시 우선(뒤에서 갱신)입니다.
 - 캐시할 파일 목록을 바꾸면 `sw.js`의 `VERSION`을 올려 예전 캐시를 지웁니다.
+- 캐시에 담을 때 `content-encoding`·`content-length` 헤더를 지웁니다. Cloudflare가 brotli로 보낸 응답은
+  브라우저에서 본문이 이미 풀린 채로 오는데 헤더가 남아 있으면, 캐시에서 꺼내 화면을 열 때 압축을 한 번 더 풀려다 실패합니다(2026-12-06 확인).
 - `manifest.json`은 `id`·`start_url`·`scope`가 `./`, `display: standalone`, 192·512·maskable 아이콘을 갖춰 설치 요건을 채웁니다.
 
 ## 자료
