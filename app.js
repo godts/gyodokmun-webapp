@@ -26,6 +26,12 @@
     readEmpty: document.getElementById("readEmpty"),
     btnFs: document.getElementById("btnFs"),
     btnTheme: document.getElementById("btnTheme"),
+    btnInstall: document.getElementById("btnInstall"),
+    ib: document.getElementById("ib"),
+    ibTitle: document.getElementById("ibTitle"),
+    ibDesc: document.getElementById("ibDesc"),
+    ibGo: document.getElementById("ibGo"),
+    ibX: document.getElementById("ibX"),
     focus: document.getElementById("focus"),
     fxTitle: document.getElementById("fxTitle"),
     fxCount: document.getElementById("fxCount"),
@@ -433,6 +439,173 @@
     else if (e.key === "Escape") { e.preventDefault(); closeFocus(); }
   });
   window.addEventListener("hashchange", route);
+
+  /* ---------- PWA: 앱 설치 안내 · 오프라인 ---------- */
+  var INSTALL_KEY = "gyodok.install.v1";
+  var ibState = { deferred: null, mode: "", dismissed: false, installed: false, shown: false };
+
+  function isStandalone() {
+    return (window.matchMedia && (window.matchMedia("(display-mode: standalone)").matches ||
+      window.matchMedia("(display-mode: minimal-ui)").matches ||
+      window.matchMedia("(display-mode: fullscreen)").matches)) || navigator.standalone === true;
+  }
+  function isIOS() {
+    var u = navigator.userAgent || "";
+    return /iPhone|iPad|iPod/i.test(u) || (/Macintosh/i.test(u) && navigator.maxTouchPoints > 1);
+  }
+  function isKakao() { return /KAKAOTALK/i.test(navigator.userAgent || ""); }
+  function isAndroid() { return /Android/i.test(navigator.userAgent || ""); }
+
+  function installText(mode) {
+    if (mode === "prompt") {
+      return {
+        t: "교독문을 앱으로 설치",
+        d: "홈 화면에 두면 앱처럼 열리고, 인터넷이 약해도 바로 볼 수 있습니다.",
+        b: "앱으로 설치"
+      };
+    }
+    if (mode === "kakao") {
+      if (isAndroid()) return {
+        t: "크롬으로 열어 설치하세요",
+        d: "카카오톡에서는 설치 창이 뜨지 않습니다. 크롬으로 연 뒤 홈 화면에 추가해 주세요.",
+        b: "크롬으로 열기"
+      };
+      return {
+        t: "사파리로 열어 설치하세요",
+        d: "카카오톡에서는 설치가 안 됩니다. 오른쪽 위 ⋯ → 'Safari로 열기'를 누른 뒤, 공유 → 홈 화면에 추가를 선택하세요.",
+        b: ""
+      };
+    }
+    return {
+      t: "홈 화면에 앱으로 추가",
+      d: "사파리 아래 공유 버튼을 누르고 '홈 화면에 추가'를 고르면 앱처럼 열립니다.",
+      b: ""
+    };
+  }
+
+  function showInstall(mode) {
+    if (!el.ib || !mode || isStandalone()) return;
+    ibState.mode = mode;
+    var tx = installText(mode);
+    el.ibTitle.textContent = tx.t;
+    el.ibDesc.textContent = tx.d;
+    el.ibGo.textContent = tx.b;
+    el.ibGo.hidden = !tx.b;
+    el.ib.hidden = false;
+    document.body.classList.add("ib-on");
+    var box = el.ib.querySelector(".ib-in");
+    var h = (box ? box.offsetHeight : 0) + 20;
+    document.body.style.setProperty("--ib-h", h + "px");
+  }
+
+  function hideInstall(remember) {
+    if (!el.ib) return;
+    el.ib.hidden = true;
+    document.body.classList.remove("ib-on");
+    document.body.style.removeProperty("--ib-h");
+    if (remember) {
+      ibState.dismissed = true;
+      write(INSTALL_KEY, { dismissed: true, installed: ibState.installed, at: Date.now() });
+    }
+  }
+
+  function installMode() {
+    if (ibState.deferred) return "prompt";
+    if (isKakao()) return "kakao";
+    if (isIOS()) return "ios";
+    return "";
+  }
+
+  function refreshInstall() {
+    if (!el.btnInstall) return;
+    var mode = installMode();
+    ibState.mode = mode;
+    var showBtn = !!mode && !ibState.installed && !isStandalone();
+    el.btnInstall.hidden = !showBtn;
+  }
+
+  function autoShowInstall() {
+    var mode = installMode();
+    if (!mode || ibState.shown || ibState.dismissed || ibState.installed || isStandalone()) return;
+    ibState.shown = true;
+    showInstall(mode);
+  }
+
+  (function initInstall() {
+    if (!el.ib) return;
+    var saved = read(INSTALL_KEY, null);
+    ibState.dismissed = !!(saved && saved.dismissed);
+    ibState.installed = !!(saved && saved.installed);
+
+    el.ibX.addEventListener("click", function () { hideInstall(true); });
+
+    el.ibGo.addEventListener("click", function () {
+      if (ibState.mode === "kakao") {
+        if (isAndroid()) location.href = "intent://gyodok.jacobtalktoyou.com/#Intent;scheme=https;package=com.android.chrome;end";
+        return;
+      }
+      var d = ibState.deferred;
+      if (!d || !d.prompt) return;
+      hideInstall(false);
+      d.prompt();
+      if (d.userChoice && typeof d.userChoice.then === "function") {
+        d.userChoice.then(function (c) {
+          if (c && c.outcome === "accepted") {
+            ibState.installed = true;
+            el.btnInstall.hidden = true;
+            write(INSTALL_KEY, { dismissed: true, installed: true, at: Date.now() });
+          } else {
+            hideInstall(true);
+          }
+        }).catch(function () {});
+      }
+    });
+
+    el.btnInstall.addEventListener("click", function () {
+      var mode = installMode();
+      ibState.shown = true;
+      if (mode) showInstall(mode);
+    });
+
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      ibState.deferred = e;
+      refreshInstall();
+      autoShowInstall();
+    });
+
+    window.addEventListener("appinstalled", function () {
+      ibState.installed = true;
+      ibState.deferred = null;
+      write(INSTALL_KEY, { dismissed: true, installed: true, at: Date.now() });
+      hideInstall(false);
+      refreshInstall();
+    });
+
+    if (window.matchMedia) {
+      var mq = window.matchMedia("(display-mode: standalone)");
+      var onChange = function () { if (isStandalone()) { hideInstall(false); refreshInstall(); } };
+      if (mq.addEventListener) mq.addEventListener("change", onChange);
+      else if (mq.addListener) mq.addListener(onChange);
+    }
+
+    refreshInstall();
+    autoShowInstall();
+  })();
+
+  /* 서비스 워커 등록 — 두 번째 방문부터는 인터넷 없이도 열립니다. */
+  (function registerSW() {
+    if (!("serviceWorker" in navigator)) return;
+    var secure = location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    if (!secure) return;
+    var go = function () {
+      navigator.serviceWorker.register("sw.js").then(function (reg) {
+        if (reg && reg.update) reg.update().catch(function () {});
+      }).catch(function () {});
+    };
+    if (document.readyState === "complete") go();
+    else window.addEventListener("load", go);
+  })();
 
   /* ---------- boot ---------- */
   applyTheme(read(LS.theme, window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));

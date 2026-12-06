@@ -10,6 +10,10 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="교독문">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
   :root{
     --bg:#f6f3ec; --bg2:#fffdf9; --bg3:#efeae0;
@@ -68,6 +72,8 @@
   .icon-btn:active{transform:scale(.96)}
   .icon-btn svg{width:19px;height:19px;display:block}
   .icon-btn .txt{font-size:14px;font-weight:800;line-height:1}
+  .icon-btn[hidden]{display:none}
+  #btnInstall{color:var(--leader);border-color:color-mix(in srgb,var(--leader) 35%, transparent);background:var(--leader-bg)}
 
   .searchbox{position:relative;margin:2px 16px 8px}
   .searchbox svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--ink3);pointer-events:none}
@@ -230,6 +236,33 @@
   }
   .toast[data-on="1"]{opacity:1;transform:translateX(-50%) translateY(0)}
 
+  /* ---------- install bar ---------- */
+  .ib{position:fixed;left:0;right:0;bottom:0;z-index:72;padding:10px 12px calc(10px + env(safe-area-inset-bottom));pointer-events:none}
+  .ib[hidden]{display:none}
+  .ib-in{
+    pointer-events:auto;display:grid;grid-template-columns:38px minmax(0,1fr) 32px;align-items:center;
+    gap:6px 10px;max-width:600px;margin:0 auto;padding:11px 11px 12px 12px;
+    border:1px solid var(--line);border-radius:16px;background:var(--bg2);box-shadow:var(--shadow);
+    animation:ibIn .22s ease-out;
+  }
+  @keyframes ibIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .ib-ic{grid-column:1;grid-row:1;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--bg3);font-size:19px;line-height:1}
+  .ib-tx{grid-column:2;grid-row:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .ib-tx b{font-size:14.5px;font-weight:800;line-height:1.35;letter-spacing:-0.02em}
+  .ib-tx span{font-size:12.5px;line-height:1.5;color:var(--ink2);word-break:keep-all}
+  .ib-go{grid-column:1/-1;grid-row:2;width:100%;height:44px;margin-top:4px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14.5px;font-weight:800}
+  .ib-go:active{transform:scale(.985)}
+  .ib-go[hidden]{display:none}
+  .ib-x{grid-column:3;grid-row:1;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--ink3);font-size:20px;line-height:1}
+  .ib-x:hover{background:var(--bg3);color:var(--ink)}
+  body.ib-on #listPane{padding-bottom:calc(64px + var(--ib-h,88px))}
+  body.ib-on.reading #readPane{padding-bottom:calc(72px + var(--ib-h,88px))}
+  body.ib-on .toast{bottom:calc(20px + var(--ib-h,88px))}
+  @media (min-width:980px){
+    body.ib-on #listPane{padding-bottom:40px}
+    body.ib-on.reading #readPane{padding-bottom:40px}
+  }
+
   /* ---------- focus mode ---------- */
   #focus{
     position:fixed;inset:0;z-index:90;display:none;flex-direction:column;
@@ -290,7 +323,7 @@
   @media (prefers-reduced-motion:reduce){*{transition:none !important}}
 
   @media print{
-    header.top,.r-top,.r-tools,.chips,#listPane,.fx-nav,.r-foot{display:none !important}
+    header.top,.r-top,.r-tools,.chips,#listPane,.fx-nav,.r-foot,.ib{display:none !important}
     .layout{display:block}
     #readPane{max-height:none;overflow:visible}
     .line{break-inside:avoid}
@@ -303,6 +336,7 @@
   <div class="bar">
     <a class="brand" href="#/" aria-label="교독문 처음으로">교독문<span class="dot">.</span><small>새찬송가 1–137</small></a>
     <div class="tools">
+      <button class="icon-btn" id="btnInstall" title="앱으로 설치" aria-label="앱으로 설치" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3.5v10M8 9.8l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 15.6v3.1A1.8 1.8 0 0 0 6.3 20.5h11.4a1.8 1.8 0 0 0 1.8-1.8v-3.1" stroke-linecap="round"/></svg></button>
       <button class="icon-btn" id="btnFs" title="글씨 크기" aria-label="글씨 크기 바꾸기"><span class="txt">가</span></button>
       <button class="icon-btn" id="btnTheme" title="밝기 바꾸기" aria-label="밝은 화면과 어두운 화면 바꾸기"></button>
     </div>
@@ -345,6 +379,15 @@
     <button id="fxNext" class="next">다음 →</button>
   </div>
   <div class="fx-hint">화면을 눌러도 넘어갑니다 · Esc 닫기</div>
+</div>
+
+<div class="ib" id="ib" role="region" aria-label="앱 설치 안내" hidden>
+  <div class="ib-in">
+    <div class="ib-ic" aria-hidden="true">📲</div>
+    <div class="ib-tx"><b id="ibTitle"></b><span id="ibDesc"></span></div>
+    <button class="ib-go" id="ibGo" hidden></button>
+    <button class="ib-x" id="ibX" aria-label="설치 안내 닫기">×</button>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

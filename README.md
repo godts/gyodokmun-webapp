@@ -6,7 +6,7 @@
 - 주소: https://gyodok.jacobtalktoyou.com (Cloudflare Pages `gyodokmun-webapp`)
 - 코드: https://github.com/godts/gyodokmun-webapp
 - 화면: 정적 페이지 한 장(`index.html` + `app.js` + `data/gyodokmun.json`), 서버 없음
-- 설치: 폰 브라우저에서 열고 `홈 화면에 추가`를 누르면 앱처럼 열립니다.
+- 설치·오프라인: 홈 화면에 앱으로 설치해 쓰고, 인터넷이 약해도 이미 열었던 교독문이 열립니다.
 
 ## 기능
 
@@ -18,6 +18,18 @@
 - **즐겨찾기**: 이번 주 예배에 쓸 교독문을 별표로 담아 두고 바로 엽니다.
 - **본문 복사**: `[인도자] … [회중] …` 형식으로 복사해 주보·방송 자막에 붙여넣습니다.
 - **PC·태블릿**: 넓은 화면에서는 왼쪽 목록 + 오른쪽 본문 두 단으로 보여 줍니다.
+
+## 앱 설치 · 오프라인
+
+- **안드로이드 크롬**: 화면 아래 `앱으로 설치` 안내가 뜨고, 누르면 브라우저의 설치 창이 바로 열립니다. 안내를 닫아도 헤더의 설치 버튼(⤓)으로 다시 열 수 있습니다.
+- **카카오톡 안**: 카톡 안에서는 설치 창이 뜨지 않아 `크롬으로 열기`(안드로이드) / `⋯ → Safari로 열기`(iPhone) 안내를 보여 줍니다.
+- **아이폰 사파리**: `공유 → 홈 화면에 추가` 안내를 보여 줍니다.
+- 이미 앱으로 실행 중(`display-mode: standalone`)이면 설치 안내는 나오지 않습니다.
+- 닫은 안내는 `localStorage`(`gyodok.install.v1`)에 기억해 다시 띄우지 않습니다.
+- `sw.js`가 `index.html`·`app.js`·`data/gyodokmun.json`·`manifest.json`·아이콘을 미리 캐시합니다.
+  화면과 자료는 네트워크 우선(실패 시 캐시), 아이콘은 캐시 우선(뒤에서 갱신)입니다.
+- 캐시할 파일 목록을 바꾸면 `sw.js`의 `VERSION`을 올려 예전 캐시를 지웁니다.
+- `manifest.json`은 `id`·`start_url`·`scope`가 `./`, `display: standalone`, 192·512·maskable 아이콘을 갖춰 설치 요건을 채웁니다.
 
 ## 자료
 
@@ -40,6 +52,7 @@ python3 -m http.server 8080     # http://localhost:8080
 ```
 
 `index.html`은 `data/gyodokmun.json`을 불러옵니다. 로컬 파일로 바로 열면 브라우저 보안 정책 때문에 자료를 못 읽으니 위처럼 서버로 열어 주세요.
+서비스 워커는 `https`와 `localhost`/`127.0.0.1`에서만 동작합니다. 오프라인 동작은 개발자 도구의 Network → Offline으로 확인할 수 있습니다.
 
 ## 배포
 
@@ -48,9 +61,14 @@ Cloudflare Pages 프로젝트 `gyodokmun-webapp`(`gyodokmun-webapp.pages.dev`)�
 
 ```bash
 # dist/에 배포할 파일만 모은 뒤
+rm -rf dist && mkdir dist
+cp -R index.html app.js sw.js manifest.json _headers favicon.svg \
+  icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png og-image.png data dist/
 CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=fc93ddf7298f3ed227691850ba27e1a4 \
   wrangler pages deploy dist --project-name=gyodokmun-webapp --branch=main
 ```
+
+`_headers`가 `sw.js`를 캐시하지 않고(`max-age=0, must-revalidate`) 서비스 워커 범위를 `/`로 열어 줍니다.
 
 GitHub↔Cloudflare 자동배포는 연결되어 있지 않아 코드를 고치면 위처럼 직접 올립니다.
 
