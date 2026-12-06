@@ -4,6 +4,7 @@
 목사님과 성도님이 함께 쓰도록 만들었습니다.
 
 - 주소: https://gyodok.jacobtalktoyou.com (Cloudflare Pages `gyodokmun-webapp`)
+- 코드: https://github.com/godts/gyodokmun-webapp
 - 화면: 정적 페이지 한 장(`index.html` + `app.js` + `data/gyodokmun.json`), 서버 없음
 - 설치: 폰 브라우저에서 열고 `홈 화면에 추가`를 누르면 앱처럼 열립니다.
 
